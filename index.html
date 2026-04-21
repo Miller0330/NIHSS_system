@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIHSS 評估系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="wizard-container">
+
+            <div class="progress-bar">
+                <div class="progress-bar-fill" id="progress-bar-fill"></div>
+            </div>
+            <div class="progress-label" id="progress-label">步驟 1 / 13</div>
+
+            <div id="wizard-pages">
+                <div class="page active" id="intro-page">
+                    <div class="version-tag">V2.02</div>
+                    <h2><strong>NIHSS中風量表</strong></h2>
+                    <div class="patient-info-form">
+                        <div class="form-group">
+                            <label for="patient-name">病患姓名：</label>
+                            <input type="text" id="patient-name" placeholder="例如：王大明">
+                        </div>
+                        <div class="form-group">
+                            <label for="patient-id">病患代碼/病歷號：</label>
+                            <input type="text" id="patient-id" placeholder="例如：1234567">
+                        </div>
+                    </div>
+
+                    <ul class="intro-list">
+                    </ul>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p>您即將開始 NIHSS 評估。請確保您已準備好以下事項：</p>
+                        </div>
+                    </div>
+
+                    <ul class="intro-list">
+                        <li><strong>環境：</strong>確保病患處於安靜、光線充足的環境。</li>
+                        <li><strong>病患：</strong>盡可能讓病患保持舒適的姿勢（建議平躺）。</li>
+                        <li><strong>工具：</strong>需針具測試感覺反應，本系統已內嵌所需圖卡，您無需準備實體卡片。</li>
+                        <li><strong>流程：</strong>
+                            <br>1. 依序完成 13 個計分項目。
+                            <br>2. 點擊選項後將自動前進至下一項。
+                            <br>3. 每個項目測試完<span style="color: red;">立刻計分，請勿事後再回頭更改分數。</span>
+                            <br>4. 請依照受測者之實際表現計分，而不是施測者猜測受測者所能做到的程度。
+                            <br>5. <span style="color: red;">不要反覆教導受測者或重新嘗試，以第一次測試表現計分。</span>
+                            <br>6. 完成所有項目後，系統將自動計算總分。
+                        </li>
+                    </ul>
+
+                    <p style="text-align: center; margin-top: 2rem;">
+                        <br><strong><span style="color: red;">本系統僅為 NIHSS 評估的 輔助計算工具，不可取代專業醫療人員的診斷與臨床判斷</span></strong>
+                        <br><strong>準備就緒後，請點擊「開始施測」。</strong>
+                    </p>
+                </div>
+
+                <div class="page active" data-item="1a" data-score="0">
+                    <h2>1a. 意識程度</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>評估病患對環境刺激的反應。從呼叫名字到輕拍、搖晃，最後到疼痛刺激（如胸骨按壓）。</p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 清醒，反應敏捷</button>
+                        <button class="option" data-value="1">1: 嗜睡，但輕微刺激可喚醒</button>
+                        <button class="option" data-value="2">2: 昏睡，需重複刺激或強烈疼痛刺激才有動作反應</button>
+                        <button class="option" data-value="3">3: 昏迷，只有反射性動作或完全沒有反應</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="1b" data-score="0">
+                    <h2>1b. 意識程度：回答問題</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p>
+                            <p><strong>操作指引：</strong>詢問病患兩個問題：<strong>「現在是幾月？」</strong>和<strong>「你今年幾歲？」
+                                    <strong></strong><span style="color: red;">請勿給任何提示!</span></strong>
+                                <br>失語症和木僵症的病人無法理解時計2分<br>昏迷的病人計2分<br>其他非失語症問題如插管/口腔氣管外傷/嚴重構音困難，而無法回答計1分
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="voice-assistant">
+                        <div class="voice-control">
+                            <button type="button" class="mic-button" onclick="startDictation('result-1b')">
+                                🎤 點擊開始辨識回答
+                            </button>
+                            <span class="listening-indicator hidden">正在聆聽...</span>
+                        </div>
+
+                        <div class="voice-result-box">
+                            <strong>辨識結果：</strong>
+                            <span id="result-1b" class="transcribed-text">（尚未偵測）</span>
+                        </div>
+
+                        <div class="voice-hint">
+                            參考答案：本月月份、病患真實年齡
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option" data-value="0"><strong>0:</strong> 兩題都答對</button>
+                        <button class="option" data-value="1"><strong>1:</strong> 答對一題</button>
+                        <button class="option" data-value="2"><strong>2:</strong> 兩題都答錯或無法回答</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="1c" data-score="0">
+                    <h2>1c. 意識程度：執行指令</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>要求病患執行兩個動作：<strong>「請你把眼睛睜開/閉上」</strong>和<strong>「請你握拳/鬆開（非癱瘓側）」
+                                    <br>若病人嘗試作但因無力而做的不完全仍給分。</p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 兩項都執行正確</button>
+                        <button class="option" data-value="1">1: 僅執行一項</button>
+                        <button class="option" data-value="2">2: 兩項都無法執行</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="2" data-score="0">
+                    <h2>2.眼球運動</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>請受測者向左及向右看。評估水平眼球運動功能，若有自發性眼球震顫或無法配合，以頭眼反射進行測試。</p>
+                        </div>
+                    </div>
+
+                    <div class="eye-tracker-container">
+                        <h3>👁️ AI 眼動追蹤輔助</h3>
+                        <p>系統將自動偵測病患的眼球方向：</p>
+
+                        <div class="tracker-view">
+                            <video class="input_video" style="display:none;"></video>
+                            <canvas class="output_canvas" width="480" height="360"></canvas>
+                        </div>
+
+                        <div class="gaze-result">
+                            當前方向：<span id="gaze-direction" style="color: blue; font-weight: bold;">等待偵測...</span>
+                        </div>
+
+                        <button type="button" class="test-btn" onclick="startCameraTracking()">開啟攝影機偵測</button>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 正常 (眼球運動無障礙)</button>
+                        <button class="option" data-value="1">1: 部分凝視麻痺 (單眼或雙眼凝視異常，但無強迫偏視)</button>
+                        <button class="option" data-value="2">2: 完全凝視麻痺或強迫偏視 (無法被頭眼反射克服)</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="3" data-score="0">
+                    <h2>3. 視野</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>請病患盯著下方方格中心的<strong
+                                    style="color:red;">紅色十字</strong>。點擊按鈕測試不同象限，詢問病患是否有看到東西閃爍。</p>
+                        </div>
+                    </div>
+
+                    <div class="visual-test-tool">
+                        <div class="visual-screen">
+                            <div class="quadrant" id="q-ul"><span class="stimulus">★</span></div>
+                            <div class="quadrant" id="q-ur"><span class="stimulus">★</span></div>
+                            <div class="quadrant" id="q-ll"><span class="stimulus">★</span></div>
+                            <div class="quadrant" id="q-lr"><span class="stimulus">★</span></div>
+                            <div class="center-cross">+</div>
+                        </div>
+
+                        <div class="visual-controls">
+                            <p style="margin: 0.5rem 0; font-weight: bold; color: #555;">醫師控制面板：</p>
+
+                            <div class="control-row">
+                                <button type="button" class="test-btn" onclick="flashQuadrant('q-ul')">↖ 左上</button>
+                                <button type="button" class="test-btn" onclick="flashQuadrant('q-ur')">右上 ↗</button>
+                            </div>
+                            <div class="control-row">
+                                <button type="button" class="test-btn" onclick="flashQuadrant('q-ll')">↙ 左下</button>
+                                <button type="button" class="test-btn" onclick="flashQuadrant('q-lr')">右下 ↘</button>
+                            </div>
+
+                            <div class="control-row" style="margin-top: 10px;">
+                                <button type="button" class="test-btn"
+                                    style="background-color: #6610f2; font-weight: bold;" onclick="flashRandomBoth()">
+                                    🔀 雙側隨機 (左右各一)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option" data-value="0"><strong>0:</strong> 無視野缺損</button>
+                        <button class="option" data-value="1"><strong>1:</strong> 部分偏盲 (單象限或半象限)</button>
+                        <button class="option" data-value="2"><strong>2:</strong> 完全偏盲</button>
+                        <button class="option" data-value="3"><strong>3:</strong> 雙眼全盲 (無光感)</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="4" data-score="0">
+                    <h2>4. 面部肌肉</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>醫學評估標準：</strong>請病患依序做出動作，觀察對稱性：
+                                <br>1. <strong>露齒微笑</strong>：觀察鼻唇溝是否變平、嘴角是否下垂。
+                                <br>2. <strong>用力閉眼</strong>：觀察睫毛徵象 (是否完全閉合)。
+                                <br>3. <strong>抬眉毛</strong>：觀察額頭皺紋是否對稱。
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="eye-tracker-container" style="background-color: #fff3cd; border-color: #ffc107;">
+                        <h3>😐 AI 面部對稱性分析</h3>
+
+                        <div id="alignment-status"
+                            style="background-color: #eee; padding: 10px; border-radius: 5px; margin-bottom: 10px; font-weight: bold; text-align: center;">
+                            ⏳ 請開啟鏡頭並等待校準...
+                        </div>
+
+                        <div class="tracker-view">
+                            <video id="video-palsy" style="display:none;"></video>
+                            <canvas id="canvas-palsy" width="480" height="360"></canvas>
+                        </div>
+
+                        <div class="gaze-result" style="display: block; text-align: left; padding-left: 2rem;">
+                            <div id="metrics-container" style="opacity: 0.5; pointer-events: none;">
+                                眉毛高低差：<span id="score-brow">---</span><br>
+                                嘴角對稱度：<span id="score-mouth">---</span><br>
+                                眼睛閉合度：<span id="score-eye">---</span>
+                            </div>
+                        </div>
+
+                        <div class="visual-controls" style="margin-top:10px;">
+                            <button type="button" class="test-btn" onclick="startFacePalsyTracking()">開啟面部偵測</button>
+                        </div>
+                    </div>
+
+                    <div class="options">
+                        <button class="option" data-value="0">0: 正常 (對稱)</button>
+                        <button class="option" data-value="1">1: 輕微 (鼻唇溝變平/微笑不對稱)</button>
+                        <button class="option" data-value="2">2: 部分 (下半臉完全麻痺)</button>
+                        <button class="option" data-value="3">3: 完全 (上下臉均無動作)</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="5a" data-score="0">
+                    <h2>5a. 左上肢運動</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>讓病患平躺，將<span style="color: red;">「左臂」</span>抬高至90度（坐姿為45度），掌心向下，維持
+                                10
+                                秒。</p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 10秒內無下垂</button>
+                        <button class="option" data-value="1">1: 10秒內有下垂，但未觸及床面</button>
+                        <button class="option" data-value="2">2: 可抬起但無法維持，或10秒内觸及床面</button>
+                        <button class="option" data-value="3">3: 可抗地心引力，但無法抬起至90度</button>
+                        <button class="option" data-value="4">4: 完全癱瘓</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="5b" data-score="0">
+                    <h2>5b. 右上肢運動</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>讓病患平躺，將<span style="color: red;">「右臂」</span>抬高至90度（坐姿為45度），掌心向下，維持
+                                10
+                                秒。</p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 10秒內無下垂</button>
+                        <button class="option" data-value="1">1: 10秒內有下垂，但未觸及床面</button>
+                        <button class="option" data-value="2">2: 可抬起但無法維持，或10秒内觸及床面</button>
+                        <button class="option" data-value="3">3: 可抗地心引力，但無法抬起至90度</button>
+                        <button class="option" data-value="4">4: 完全癱瘓</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="6a" data-score="0">
+                    <h2>6a. 左下肢運動</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>病患平躺，將<span style="color: red;">「左腿」</span>抬高至30度，維持 5 秒。</p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 5秒內無下垂</button>
+                        <button class="option" data-value="1">1: 5秒內有下垂，但未觸及床面</button>
+                        <button class="option" data-value="2">2: 可抬起但無法維持，或5秒内觸及床面</button>
+                        <button class="option" data-value="3">3: 可抗地心引力，但無法抬起至30度</button>
+                        <button class="option" data-value="4">4: 完全癱瘓</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="6b" data-score="0">
+                    <h2>6b. 右下肢運動</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>病患平躺，將<span style="color: red;">「右腿」</span>抬高至30度，維持 5 秒。</p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 5秒內無下垂</button>
+                        <button class="option" data-value="1">1: 5秒內有下垂，但未觸及床面</button>
+                        <button class="option" data-value="2">2: 可抬起但無法維持，或5秒内觸及床面</button>
+                        <button class="option" data-value="3">3: 可抗地心引力，但無法抬起至30度</button>
+                        <button class="option" data-value="4">4: 完全癱瘓</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="7" data-score="0">
+                    <h2>7. 肢體運動失調</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>測試「指-鼻-指」和「腳跟-脛骨」動作。需兩側分別測試。</p>
+
+                            <div class="ataxia-guide-container">
+                                <!-- 卡片 A: 指鼻測試 -->
+                                <div class="ataxia-card">
+                                    <h4>1. 指-鼻-指測試</h4>
+                                    <div class="ataxia-animation-box">
+                                        <span class="emoji-target">🎯</span>
+                                        <span class="emoji-finger">👆</span>
+                                        <span class="emoji-nose">👃</span>
+                                    </div>
+                                    <p class="ataxia-desc">請病患用<b>食指</b>碰自己的<b>鼻子</b>，再碰施測者的<b>手指</b>，來回快速重複。</p>
+                                </div>
+
+                                <!-- 卡片 B: 腳跟脛骨測試 -->
+                                <div class="ataxia-card">
+                                    <h4>2. 腳跟-脛骨測試</h4>
+                                    <div class="ataxia-animation-box vertical">
+                                        <div class="leg-line"></div>
+                                        <span class="emoji-knee">🦶</span>
+                                        <span class="emoji-foot">🦶</span>
+                                        <span class="emoji-ankle">🦶</span>
+                                    </div>
+                                    <p class="ataxia-desc">請病患將<b>另一腳腳跟</b>放在圖示<b>膝蓋(上方腳)</b>位置，沿小腿滑到腳踝，再滑回。</p>
+                                </div>
+                            </div>
+
+                            <p style="font-size: 0.9em; margin-top: 10px;">* 眼盲時請手臂伸直，手指返回觸摸鼻尖</p>
+                            <span style="color: red; font-weight:bold;">無法瞭解、完全配合或完全癱瘓，計 0 分</span>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 無</button>
+                        <button class="option" data-value="1">1: 單一肢體有運動失調</button>
+                        <button class="option" data-value="2">2: 兩個或以上肢體有運動失調</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="8" data-score="0">
+                    <h2>8. 感覺功能</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>請測試多處，使用針尖輕刺病患的軀幹和四肢(避開手掌手背)
+                                <br>請受測者說出針刺時是否有感覺，並是否有左右的差異，僅評估由中風引起的感覺喪失才算異常。
+                            </p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 正常</button>
+                        <button class="option" data-value="1">1:輕中度喪失:針刺有感覺但較正常遲鈍</button>
+                        <button class="option" data-value="2">2:重度喪失:完全無感覺</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="9" data-score="0">
+                    <h2>9. 語言功能</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>評估病患的語言能力。</p>
+                        </div>
+                    </div>
+
+                    <div class="embedded-tool">
+                        <strong>輔助工具：</strong>
+                        <p>1. 請病患描述這張圖發生了什麼事：</p>
+                        <img src="{{ url_for('static', filename='story.jpg') }}" alt="Cookie Theft Picture"
+                            style="width: 100%; max-width: 400px; border: 1px solid #000;">
+
+                        <p style="margin-top: 1rem;">2. 請病患命名以下物品：</p>
+                        <img src="{{ url_for('static', filename='things.jpg') }}" alt="Naming Items Picture"
+                            style="width: 100%; max-width: 400px; border: 1px solid #000; margin-top: 1rem;">
+
+                        <p style="margin-top: 1rem;">3. 請病患朗讀以下句子：</p>
+                        <p style="font-weight: bold; font-size: 1.1rem;">你吃飯了嗎?<br>請猜猜看，我是誰 <br>星期六，我們約好要去逛街
+                            <Br>[大頭大頭，下雨不愁，人家有傘，我有大頭]
+                        </p>
+                    </div>
+
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 正常</button>
+                        <button class="option" data-value="1">1: 輕中度失語症:言語不流暢或理解有困難，但仍可以表達意思</button>
+                        <button class="option" data-value="2">2: 重度失語症:與人溝通有困難，施測者須反覆詢問或猜測其意思</button>
+                        <button class="option" data-value="3">3: 完全性失語症</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="10" data-score="0">
+                    <h2>10. 構音障礙</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>請病患朗讀以下的「朗讀字卡」，評估其發音清晰度。</p>
+                        </div>
+                    </div>
+
+                    <div class="embedded-tool">
+                        <strong>輔助工具 (朗讀字卡)：</strong>
+                        <p style="font-weight: bold; font-size: 1.2rem;">
+                            爸爸媽媽<br>
+                            啦啦隊<br>
+                            踢踏舞<br>
+                            負負得正<br>
+                            可口可樂
+                        </p>
+                    </div>
+
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 正常</button>
+                        <button class="option" data-value="1">1: 輕中度:發音不清晰，但尚可理解</button>
+                        <button class="option" data-value="2">2: 重度:發音含糊不清且無法理解，包含完全無法發音者</button>
+                    </div>
+                </div>
+
+                <div class="page" data-item="11" data-score="0">
+                    <h2>11. 忽略/半側空間忽略</h2>
+                    <div class="instructions">
+                        <div class="help-content">
+                            <p><strong>操作指引：</strong>測試雙側同時刺激（視覺、觸覺、聽覺）。例如，讓病患閉眼，同時觸摸其左右手，看他是否只回報一側。
+                                <br>從前面的測試檢查也可以得知是否有忽略
+                                <br>若病人有失語症，但表現出可以注意到兩側，計正常0分
+                                <br>若病人出現視覺空間感忽略或無病識感，計不正常1或2分
+                            </p>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <button class="option selected" data-value="0">0: 無忽略</button>
+                        <button class="option" data-value="1">1: 輕度忽略:患側的視覺、觸覺、聽覺、空間感覺、注意力任一項對刺激反應消失</button>
+                        <button class="option" data-value="2">2: 嚴重忽略 :上述患側知覺感官反應消失二項以上，無法辨識自己手或只注意一邊者</button>
+                    </div>
+                </div>
+
+
+                <div class="page" id="final-result-page">
+                    <h2>評估完成</h2>
+
+                    <div id="patient-summary">
+                        <p><strong>病患：</strong><span id="summary-name"></span></p>
+                        <p><strong>代碼：</strong><span id="summary-id"></span></p>
+                    </div>
+                    <div id="result-display"></div>
+                    <div id="result-interpretation"></div>
+
+                    <!-- 新增：異常截圖展示區 -->
+                    <div class="evidence-container" id="evidence-container" style="display: none;">
+                        <h3>📸 異常偵測紀錄 (Evidence)</h3>
+                        <div class="evidence-gallery" id="evidence-gallery">
+                            <!-- 圖片會由 JS 動態塞入這裡 -->
+                        </div>
+                    </div>
+
+                    <div class="result-buttons">
+                        <button id="restart-button">重新評估</button>
+                        <button id="print-button" type="button">列印/匯出 PDF</button>
+                    </div>
+
+
+                </div>
+                <div class="navigation-buttons">
+                    <button id="prev-button" disabled>上一頁</button>
+                    <button id="next-button">下一頁</button>
+                </div>
+            </div>
+            <script src="{{ url_for('static', filename='script.js') }}"></script>
+            <!DOCTYPE html>
+
+
+</body>
+
+</html>
